@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token Launch Radar v6 — which pre-token protocols are worth farming?</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="title-row">
+      <h1>Token Launch Radar <span class="ver">v6</span></h1>
+      <span id="checksum-badge" class="badge badge-dim">browser recompute: pending</span>
+    </div>
+    <p class="sub">Which pre-token protocols are worth farming? The radar ranks the
+    <strong id="sub-ranked">198</strong> protocols in the sealed DefiLlama snapshot
+    (<span id="sub-asof">2026-11-14</span>) that record no token and pass the house rule,
+    by <strong>implied value = TVL &times; fitted multiple &times; token odds</strong>,
+    and prices an 8-step farm plan for each. Every number here is recomputed in your
+    browser from the shipped coefficients and checked against <code>board.json</code>.</p>
+    <section class="ledger" aria-label="Snapshot ledger">
+      <h2><span id="ledger-total">758</span> protocols accounted for</h2>
+      <div id="ledger-bar" class="ledger-bar"></div>
+      <div id="ledger-legend" class="ledger-legend"></div>
+      <p class="note" id="ledger-note"></p>
+    </section>
+    <section class="evidence" aria-label="Validation evidence">
+      <h2>Measured accuracy first (nested tests)</h2>
+      <div id="evidence-cards" class="cards"></div>
+      <p class="note">Penalties are re-tuned inside each training fold, so these numbers
+      include the cost of tuning; a term ships only when <strong>both</strong> held-out
+      tests improve. Full tables: <a href="#method">Method</a>.</p>
+    </section>
+  </div>
+</header>
+
+<main class="wrap">
+  <section aria-label="Headline verdicts">
+    <h2>Headline verdicts — net after cost, not gross</h2>
+    <p class="note">Top FARM plans by net $/h (ticket <span class="sc-ticket">$10,000</span>,
+    <span class="sc-weeks">12</span> weeks, drop share <span class="sc-drop">7.8%</span> pro-rata
+    by TVL, bar <span class="sc-bar">$25</span>/h). The sliders reprice this list live.</p>
+    <div id="headline" class="headline"></div>
+  </section>
+
+  <section class="newv6" aria-label="New in v6">
+    <h2>New in v6 — an honest changelog</h2>
+    <ul>
+      <li><strong>Odds: family size + first-token count.</strong> Family-size counts now use
+      all peers at every stage (validation included), penalties retuned for that form, plus
+      a new term counting peers that share the first token of a name. Nested Brier:
+      <span id="nv6-b10">–</span> (10-fold) / <span id="nv6-bwf">–</span> (walk-forward),
+      AUC <span id="nv6-auc">–</span>. Family size is constant across ranked targets, so it
+      recalibrates rather than reorders them; first-token counts vary and reorder them
+      (rank correlation vs the v5 form <span id="nv6-spear">–</span>, mean |&Delta;p|
+      <span id="nv6-dp">–</span>).</li>
+      <li><strong>Value model: unchanged.</strong> Fit-set expansion, a Huber size curve,
+      chain count and cubic terms failed the dual test; an odds+value blend (value weight
+      0.017) and isotonic calibration were also dropped. The value model stays at its
+      data limit.</li>
+      <li><strong>Presentation:</strong> evidence-first cover with the 758-protocol ledger,
+      net-after-cost headline verdicts, browser-refit sliders, a compare-3 tray, a net
+      waterfall per farm plan, bootstrap rank ranges, and CSV/JSON export.</li>
+    </ul>
+  </section>
+
+  <section class="scenario" aria-label="Scenario controls">
+    <h2>Scenario — reprice every verdict live</h2>
+    <div class="sliders">
+      <label>Ticket <output id="o-ticket">$10,000</output>
+        <input type="range" id="s-ticket" min="1000" max="50000" step="500" value="10000"></label>
+      <label>Drop share <output id="o-drop">7.8%</output>
+        <input type="range" id="s-drop" min="1" max="20" step="0.1" value="7.8"></label>
+      <label>Horizon <output id="o-weeks">12 wk</output>
+        <input type="range" id="s-weeks" min="4" max="26" step="1" value="12"></label>
+      <label>FARM bar <output id="o-bar">$25/h</output>
+        <input type="range" id="s-bar" min="5" max="60" step="1" value="25"></label>
+      <label>Odds haircut <output id="o-odds">100%</output>
+        <input type="range" id="s-odds" min="50" max="150" step="1" value="100"></label>
+    </div>
+    <p class="note" id="verdict-counts"></p>
+    <p class="note">Assumptions printed, not hidden: capital cost 4%/yr; yield by category
+    (see Method); gas by chain; expected drop = ticket/TVL &times; drop share &times;
+    if-it-launches value &times; odds. FARM clears the bar after fees and capital cost;
+    MARGINAL is net positive before time; SKIP loses money before time.</p>
+  </section>
+
+  <section aria-label="Ranked board">
+    <h2>The board — <span id="board-count">198</span> pre-token protocols</h2>
+    <div class="controls">
+      <input type="search" id="f-search" placeholder="Search name or slug" aria-label="Search">
+      <select id="f-cat" aria-label="Category filter"><option value="">All categories</option></select>
+      <select id="f-verdict" aria-label="Verdict filter">
+        <option value="">All verdicts</option><option>FARM</option>
+        <option>MARGINAL</option><option>SKIP</option>
+      </select>
+      <label class="chk"><input type="checkbox" id="f-watch"> Watchlist only (40)</label>
+      <button id="btn-csv" type="button">Export CSV</button>
+      <button id="btn-json" type="button">Export JSON</button>
+    </div>
+    <div class="table-scroll">
+      <table id="board">
+        <thead><tr>
+          <th data-sort="rank">#</th><th data-sort="name">Protocol</th>
+          <th data-sort="implied">Implied value</th><th>P10–P90 range</th>
+          <th data-sort="odds">Odds</th><th data-sort="multiple">&times;TVL if launches</th>
+          <th data-sort="tvl">TVL</th><th data-sort="perHour">Net $/h</th>
+          <th>Verdict</th><th>Rank range</th><th>Pin</th>
+        </tr></thead>
+        <tbody id="board-body"></tbody>
+      </table>
+    </div>
+    <p class="note">Click a row for its detail (why-value and odds breakdowns, costed
+    8-step plan, net waterfall). Pin up to 3 to compare. Rank range is the P10–P90 of
+    80 bootstrap refits — model uncertainty, not a promise.</p>
+  </section>
+
+  <section id="compare-section" aria-label="Compare tray" hidden>
+    <h2>Compare — pinned protocols side by side</h2>
+    <div id="compare" class="compare"></div>
+  </section>
+
+  <section id="detail-section" aria-label="Protocol detail" hidden>
+    <h2 id="detail-title">Detail</h2>
+    <div id="detail"></div>
+  </section>
+
+  <section id="method" aria-label="Method and validation">
+    <h2>Method — every tested term, kept or dropped</h2>
+    <h3>Value model: median miss factor (lower is better), nested</h3>
+    <div class="table-scroll"><table id="vtests">
+      <thead><tr><th>Candidate</th><th>LOO</th><th>Walk-forward</th>
+      <th>Within &times;3 (LOO/WF)</th><th>Verdict</th><th>Note</th></tr></thead>
+      <tbody></tbody></table></div>
+    <h3>Odds model: Brier score (lower is better), nested</h3>
+    <div class="table-scroll"><table id="otests">
+      <thead><tr><th>Candidate</th><th>10-fold</th><th>Walk-forward</th>
+      <th>AUC 10f/WF</th><th>Symbol-null subset</th><th>Verdict</th><th>Note</th></tr></thead>
+      <tbody></tbody></table></div>
+    <p class="note" id="subset-note"></p>
+    <h3>Ranges and coverage</h3>
+    <p class="note" id="coverage-note"></p>
+    <p class="note">The size curve prices a typical token at about
+    <span id="mult100">–</span>&times; its TVL at $100M TVL (zero growth, no category
+    effect); category effects move the multiple by <span id="catrange">–</span>.</p>
+    <h3>Farm economics, stated plainly</h3>
+    <p class="note">Expected drop = (ticket / TVL) &times; drop share &times; if-it-launches
+    value &times; odds — your pro-rata slice of a drop worth the stated share of launch value.
+    Yield: vaults 6%/yr, curated 5%, lending 3%, tokenised assets 4.5%, LP fees 8% on the
+    pooled half; elsewhere the idle half earns 4.5% in a T-bill-style vault. Fees: per-step
+    gas by chain (Ethereum $6, most L2s $0.30–$0.40, Solana $0.05, default $0.50) plus 0.30%
+    on the swapped half for DEX plans. Capital cost 4%/yr. Each detail view shows the
+    waterfall: drop + yield &minus; fees &minus; capital cost = net, divided by hours.</p>
+    <h3>What the words mean</h3>
+    <p class="note">A protocol here <em>records</em> no token in the snapshot — DefiLlama's
+    record, not proof none exists. Implied value is this entry's own claim: what a token
+    would be worth if the record stayed as it is, weighted by the modelled odds one is
+    recorded at all. It does not predict whether or when a token is issued. The
+    40-protocol watchlist is a floor, never a ceiling: the board ranks 158 more.</p>
+  </section>
+</main>
+
+<footer class="wrap">
+  <p>Token Launch Radar v6 · snapshot <span id="foot-asof">2026-11-14</span> ·
+  board checksum <code id="foot-checksum">–</code> ·
+  <span id="foot-sens"></span></p>
+</footer>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
